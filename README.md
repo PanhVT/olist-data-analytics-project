@@ -55,8 +55,9 @@ The full schema reference (used by the AI Agent) lives in
   - **Overview** — revenue, orders, and high-level KPIs.
     ![Overview](Dashboard_powerbi/screenshots/Overview.png)
   - **Customer Analysis** — customer distribution, repeat purchase behavior.
+    ![Customer](Dashboard_powerbi/screenshots/customer_analysis.png)
   - **Operations & Logistics** — delivery performance, on-time rate by state.
-
+    ![Operations](Dashboard_powerbi/screenshots/operations_&_logistics.png)
 ## 4. AI Agent — `AI_Agent/`
 
 A Streamlit app that lets anyone ask business questions in plain language.
@@ -84,7 +85,7 @@ cp .env.example .env   # then fill in your DB credentials
 ollama pull qwen2.5-coder:7b
 ollama serve
 
-streamlit run app.py
+python -m streamlit run app.py
 ```
 
 ### Example questions
