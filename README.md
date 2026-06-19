@@ -36,13 +36,13 @@ Raw CSVs  →  Data Cleaning  →  MySQL Data Warehouse  →  Power BI Dashboard
 
 MySQL star schema built from the cleaned CSVs.
 
+- `loading_csv.sql` — loads the cleaned CSVs from `Data_cleaning/data_cleaned/`
+  into the warehouse tables.
 - `create_dim_tables.sql` — dimension tables: `dim_date`, `dim_customer`,
   `dim_seller`, `dim_product`, `dim_order_status`.
 - `create_fact_tables.sql` — fact tables: `fact_orders`, `fact_order_items`,
   `fact_payments`, `fact_reviews`.
 - `create_foreign_keys.sql` — relationships between fact and dimension tables.
-- `loading_csv.sql` — loads the cleaned CSVs from `Data_cleaning/data_cleaned/`
-  into the warehouse tables.
 - `view_table.sql` — helper queries to inspect and validate loaded tables.
 
 The full schema reference (used by the AI Agent) lives in
