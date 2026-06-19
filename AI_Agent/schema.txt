@@ -1,0 +1,435 @@
+TABLE: dim_date
+
+Purpose:
+Calendar dimension used for time analysis.
+
+Primary Key:
+date_key
+
+Columns:
+
+date_key INT
+Format YYYYMMDD
+
+full_date DATE
+
+year INT
+
+quarter INT
+
+quarter_name VARCHAR
+
+month INT
+
+month_name VARCHAR
+
+week_of_year INT
+
+day_of_month INT
+
+day_of_week INT
+
+day_name VARCHAR
+
+is_weekend BOOLEAN
+
+is_ecom_double_day BOOLEAN
+
+Business Rules:
+
+- date_key is INTEGER, not DATE
+- To filter year use dim_date.year
+- To filter month use dim_date.month
+- Never use YEAR(date_key)
+
+
+TABLE: dim_customer
+
+Purpose:
+Customer dimension.
+
+Primary Key:
+customer_id
+
+Columns:
+
+customer_id VARCHAR
+
+customer_unique_id VARCHAR
+
+customer_zip_code_prefix INT
+
+customer_city VARCHAR
+
+customer_state VARCHAR
+
+customer_lat FLOAT
+
+customer_lng FLOAT
+
+Business Meaning:
+
+customer_id
+Order-level customer key.
+
+customer_unique_id
+Real unique customer.
+One customer may have multiple customer_id values.
+
+TABLE: dim_seller
+
+Purpose:
+Seller dimension.
+
+Primary Key:
+seller_id
+
+Columns:
+
+seller_id VARCHAR
+
+seller_zip_code_prefix INT
+
+seller_city VARCHAR
+
+seller_state VARCHAR
+
+seller_lat FLOAT
+
+seller_lng FLOAT
+
+TABLE: dim_product
+
+Purpose:
+Product dimension.
+
+Primary Key:
+product_id
+
+Columns:
+
+product_id VARCHAR
+
+category VARCHAR
+
+product_weight_g FLOAT
+
+product_length_cm FLOAT
+
+product_height_cm FLOAT
+
+product_width_cm FLOAT
+
+product_volume_cm3 FLOAT
+
+product_photos_qty INT
+
+Business Meaning:
+
+category
+English product category.
+
+product_volume_cm3
+Physical product volume.
+
+TABLE: dim_order_status
+
+Purpose:
+Order status dimension.
+
+Primary Key:
+status_id
+
+Columns:
+
+status_id INT
+
+status_name VARCHAR
+
+Possible Values:
+
+approved
+created
+delivered
+invoiced
+processing
+shipped
+unavailable
+canceled
+
+TABLE: fact_orders
+
+Purpose:
+Order-level fact table.
+
+Primary Key:
+order_id
+
+Columns:
+
+order_id VARCHAR
+
+customer_id VARCHAR
+
+order_status_id INT
+
+purchase_date_key INT
+
+approved_date_key INT
+
+delivered_carrier_date_key INT
+
+delivered_customer_date_key INT
+
+delivery_days FLOAT
+
+estimated_days FLOAT
+
+delta_estimated_vs_actual_days FLOAT
+
+is_delivered_on_time BOOLEAN
+
+Relationships:
+
+customer_id
+-> dim_customer.customer_id
+
+order_status_id
+-> dim_order_status.status_id
+
+purchase_date_key
+-> dim_date.date_key
+
+Business Metrics:
+
+Total Orders
+COUNT(DISTINCT order_id)
+
+On-Time Delivery Rate
+AVG(is_delivered_on_time)
+
+Average Delivery Days
+AVG(delivery_days)
+
+TABLE: fact_order_items
+
+Purpose:
+Order item sales fact table.
+
+Primary Key:
+
+(order_id, order_item_id)
+
+Columns:
+
+order_id VARCHAR
+
+order_item_id INT
+
+product_id VARCHAR
+
+seller_id VARCHAR
+
+customer_id VARCHAR
+
+purchase_date_key INT
+
+shipping_limit_date DATETIME
+
+price FLOAT
+
+freight_value FLOAT
+
+total_price FLOAT
+
+Relationships:
+
+product_id
+-> dim_product.product_id
+
+seller_id
+-> dim_seller.seller_id
+
+customer_id
+-> dim_customer.customer_id
+
+purchase_date_key
+-> dim_date.date_key
+
+This table is the bridge between Orders,
+Products and Sellers.
+
+
+fact_order_items.order_id
+    -> fact_orders.order_id
+
+fact_order_items.product_id
+    -> dim_product.product_id
+
+fact_order_items.seller_id
+    -> dim_seller.seller_id
+
+IMPORTANT:
+
+fact_orders DOES NOT contain seller_id.
+
+To analyze seller performance:
+
+fact_orders
+JOIN fact_order_items
+JOIN dim_seller
+Business Metrics:
+
+Revenue
+SUM(total_price)
+
+Product Revenue
+SUM(price)
+
+Freight Revenue
+SUM(freight_value)
+
+Items Sold
+COUNT(*)
+
+TABLE: fact_payments
+
+Purpose:
+Payment fact table.
+
+Primary Key:
+
+(order_id, payment_sequential)
+
+Columns:
+
+order_id VARCHAR
+
+payment_sequential INT
+
+customer_id VARCHAR
+
+payment_date_key INT
+
+payment_type VARCHAR
+
+payment_installments INT
+
+payment_value FLOAT
+
+Relationships:
+
+customer_id
+-> dim_customer.customer_id
+
+payment_date_key
+-> dim_date.date_key
+
+Business Metrics:
+
+Total Payment Value
+SUM(payment_value)
+
+Average Installments
+AVG(payment_installments)
+
+TABLE: fact_reviews
+
+Purpose:
+Customer review fact table.
+
+Primary Key:
+
+(review_id, order_id)
+
+Columns:
+
+review_id VARCHAR
+
+order_id VARCHAR
+
+customer_id VARCHAR
+
+review_date_key INT
+
+review_creation_date DATETIME
+
+review_answer_timestamp DATETIME
+
+review_score INT
+
+Relationships:
+
+customer_id
+-> dim_customer.customer_id
+
+review_date_key
+-> dim_date.date_key
+
+Business Metrics:
+
+Average Review Score
+AVG(review_score)
+
+Review Count
+COUNT(review_id)
+
+COMMON BUSINESS DEFINITIONS
+
+Revenue
+= SUM(fact_order_items.total_price)
+
+Orders
+= COUNT(DISTINCT fact_orders.order_id)
+
+Customers
+= COUNT(DISTINCT fact_orders.customer_id)
+
+Unique Customers
+= COUNT(DISTINCT dim_customer.customer_unique_id)
+
+Average Review Score
+= AVG(fact_reviews.review_score)
+
+On-Time Delivery Rate
+= AVG(fact_orders.is_delivered_on_time)
+
+Top Categories
+GROUP BY dim_product.category
+
+Top Seller States
+GROUP BY dim_seller.seller_state
+
+Revenue Trend
+JOIN dim_date
+GROUP BY year, month
+
+IMPORTANT JOIN RULES
+
+Seller analysis:
+
+fact_orders
+→ fact_order_items
+→ dim_seller
+
+Product analysis:
+
+fact_order_items
+→ dim_product
+
+Customer analysis:
+
+fact_orders
+→ dim_customer
+
+Review analysis:
+
+fact_reviews
+→ fact_orders
+→ fact_order_items
+→ dim_product
+
+Date analysis:
+
+Always JOIN dim_date
+using *_date_key columns.
